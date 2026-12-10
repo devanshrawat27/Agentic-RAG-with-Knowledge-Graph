@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -14,7 +14,12 @@ import {
 } from "@/lib/api";
 import { useResizable } from "@/components/app/useResizable";
 
-const NAV_ITEMS = [
+const NAV_ITEMS: {
+  href: string;
+  label: string;
+  icon: ReactNode;
+  soon?: boolean;
+}[] = [
   {
     href: "/documents",
     label: "Documents",
@@ -30,6 +35,7 @@ const NAV_ITEMS = [
   {
     href: "/graph",
     label: "Knowledge Graph",
+    soon: true,
     icon: (
       <svg viewBox="0 0 24 24" fill="none" className="h-[18px] w-[18px]" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="6" cy="6" r="2.5" />
@@ -287,6 +293,11 @@ function SidebarInner({
               >
                 <span className="text-current">{item.icon}</span>
                 {item.label}
+                {item.soon && (
+                  <span className="ml-auto rounded-full border border-white/[0.1] bg-white/[0.04] px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-white/50">
+                    Soon
+                  </span>
+                )}
               </Link>
             );
           })}
