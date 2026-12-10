@@ -6,8 +6,10 @@ background so an upload returns promptly.
 """
 
 import logging
+import time
 import uuid
 
+from app.core.benchmark import record
 from app.db.neo4j_client import ensure_schema
 from app.ingestion.chunker import chunk_text
 from app.ingestion.embedder import embed_and_store
@@ -16,7 +18,7 @@ from app.ingestion.extractor import (
     extract_from_text,
     store_extraction,
 )
-from app.ingestion.loader import load_document
+from app.ingestion.loader import count_pages, load_document
 
 logger = logging.getLogger("app.ingestion.pipeline")
 
@@ -33,9 +35,25 @@ def prepare_document(
 ) -> dict:
     """Load, chunk, and embed a document. Returns the chunk list + summary."""
     doc_id = doc_id or uuid.uuid4().hex[:12]
+    started = time.perf_counter()
+
+    stage = time.perf_counter()
     text = load_document(filename, data)
     chunks = chunk_text(text)
+    record("ingest.load_chunk", time.perf_counter() - stage)
+
+    stage = time.perf_counter()
     stored = embed_and_store(user_id, doc_id, filename, chunks) if chunks else 0
+    record("ingest.embed_store", time.perf_counter() - stage)
+
+    total = time.perf_counter() - started
+    record("ingest.total", total)
+    pages = count_pages(filename, data)
+    print(
+        f"[latency] ingest.pages_chunks       "
+        f"pages={'-' if pages is None else pages} "
+        f"chunks={len(chunks)} stored={stored}"
+    )
     return {"doc_id": doc_id, "chunks": chunks, "stored": stored}
 
 

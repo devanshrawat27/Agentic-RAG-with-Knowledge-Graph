@@ -75,6 +75,27 @@ def load_path(path: str | Path) -> str:
     return load_document(path.name, path.read_bytes())
 
 
+def count_pages(filename: str, data: bytes) -> int | None:
+    """Page count for formats that actually have pages, else None.
+
+    Used for latency reporting ("pages processed"); it never fails ingestion,
+    so any parse problem just means the count is unavailable.
+    """
+    ext = _extension(filename)
+    try:
+        if ext == ".pdf":
+            from pypdf import PdfReader
+
+            return len(PdfReader(BytesIO(data)).pages)
+        if ext == ".pptx":
+            from pptx import Presentation
+
+            return len(Presentation(BytesIO(data)).slides)
+    except Exception:  # noqa: BLE001 - reporting only, never block ingestion
+        return None
+    return None
+
+
 def _clean(text: str) -> str:
     lines = [line.rstrip() for line in text.replace("\r\n", "\n").split("\n")]
     collapsed: list[str] = []

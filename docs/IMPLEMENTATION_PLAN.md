@@ -145,6 +145,12 @@ Checkpoint E: ChatGPT-style experience — chat, history, citations, graph trace
 - [ ] F5. Full `docker compose up --build` works end to end
 - [ ] F6. Final demo script + report; tag `v1.0`
 
+Latency numbers for F2/F4 come from `python scripts/benchmark_latency.py` (run
+from `backend/` with the local stack up). It times ingestion (load/chunk,
+embed/store, total with pages/chunks) and 5 baseline queries (retrieval in ms,
+generation + end-to-end in seconds), then prints a mean / max / P95 table; the
+first query is a warm-up and is excluded from the averages.
+
 ---
 
 ## Cross-cutting rules (apply at every step)
