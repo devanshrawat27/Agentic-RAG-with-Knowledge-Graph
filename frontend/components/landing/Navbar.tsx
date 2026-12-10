@@ -8,8 +8,6 @@ const NAV = [
   { label: "Features", href: "#features" },
   { label: "How it works", href: "#how-it-works" },
   { label: "Use Cases", href: "#showcase" },
-  { label: "Pricing", href: "#pricing" },
-  { label: "FAQ", href: "#faq" },
 ];
 
 export function Navbar() {
@@ -43,7 +41,7 @@ export function Navbar() {
             <a
               key={item.label}
               href={item.href}
-              className="text-[14px] font-medium text-white/60 transition-colors duration-200 hover:text-white"
+              className="relative text-[14px] font-medium text-white/60 transition-colors duration-200 after:absolute after:-bottom-1.5 after:left-0 after:h-px after:w-0 after:bg-gradient-to-r after:from-white/70 after:to-white/20 after:transition-all after:duration-300 hover:text-white hover:after:w-full"
             >
               {item.label}
             </a>
@@ -54,7 +52,7 @@ export function Navbar() {
         <div className="flex items-center gap-3">
           <a
             href="/signup"
-            className="group inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2 text-[13.5px] font-semibold text-neutral-900 transition-all duration-300 hover:bg-neutral-100 hover:shadow-[0_0_24px_-4px_rgba(255,255,255,0.6)] active:scale-95"
+            className="group hidden items-center gap-1.5 rounded-full bg-white px-5 py-2 text-[13.5px] font-semibold text-neutral-900 transition-all duration-300 hover:bg-neutral-100 hover:shadow-[0_0_24px_-4px_rgba(255,255,255,0.6)] active:scale-95 sm:inline-flex"
           >
             Get Started
             <svg
@@ -112,6 +110,16 @@ export function Navbar() {
                 </a>
               ))}
             </nav>
+            <a
+              href="/signup"
+              onClick={() => setMobileOpen(false)}
+              className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-[14px] font-semibold text-neutral-900 transition hover:bg-neutral-100 active:scale-[0.99]"
+            >
+              Get Started
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </a>
           </motion.div>
         )}
       </AnimatePresence>

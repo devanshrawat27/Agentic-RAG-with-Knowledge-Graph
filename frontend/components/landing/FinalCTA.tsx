@@ -17,7 +17,7 @@ export function FinalCTA() {
   };
 
   return (
-    <section className="relative px-6 py-24 md:py-32 overflow-hidden">
+    <section className="relative px-6 py-20 md:py-28 overflow-hidden">
       <Container>
         <motion.div
           initial={{ opacity: 0, y: 28 }}
@@ -93,7 +93,7 @@ export function FinalCTA() {
               className="mx-auto mt-6 max-w-3xl text-balance text-4xl font-semibold tracking-tight text-white sm:text-5xl md:text-[54px] md:leading-[1.1]"
             >
               Turn Your Documents{" "}
-              <span className="bg-gradient-to-r from-white via-white/95 to-white/50 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-white via-white/95 to-white/70 bg-clip-text text-transparent">
                 into Intelligence
               </span>
             </motion.h2>

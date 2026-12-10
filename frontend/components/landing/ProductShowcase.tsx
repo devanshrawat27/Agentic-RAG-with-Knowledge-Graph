@@ -6,10 +6,7 @@ import { DashboardPreview } from "./DashboardPreview";
 
 export function ProductShowcase() {
   return (
-    <section id="showcase" className="relative py-24 md:py-32">
-      {/* Section divider glow */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/[0.08] to-transparent" />
-
+    <section id="showcase" className="relative scroll-mt-24 py-16 md:py-24">
       <Container>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -22,7 +19,7 @@ export function ProductShowcase() {
             title={
               <>
                 More than Search —{" "}
-                <span className="bg-gradient-to-r from-white to-white/35 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-white to-white/55 bg-clip-text text-transparent">
                   Understand, Connect, Discover.
                 </span>
               </>

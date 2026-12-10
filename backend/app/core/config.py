@@ -34,6 +34,12 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-flash-latest"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.1:8b"
+    # Hosted Ollama (ollama.com) key. When set, Ollama is used first and the
+    # Gemini keys become the fallback; when empty, behaviour is unchanged
+    # (Gemini primary, local Ollama fallback).
+    ollama_api_key: str = ""
+    ollama_cloud_base_url: str = "https://ollama.com"
+    ollama_cloud_model: str = ""  # optional; falls back to ollama_model
     llm_provider: str = "gemini"  # "gemini" | "ollama"
     # Keep small so a 429 fails fast instead of retrying for minutes.
     llm_max_retries: int = 1
@@ -103,6 +109,10 @@ class Settings(BaseSettings):
         from app.core.keypool import parse_api_keys
 
         return parse_api_keys(self.gemini_api_keys, self.gemini_api_key)
+
+    @property
+    def has_ollama_key(self) -> bool:
+        return bool(self.ollama_api_key.strip())
 
 
 @lru_cache

@@ -6,6 +6,7 @@ import { HowItWorks } from "@/components/landing/HowItWorks";
 import { FinalCTA } from "@/components/landing/FinalCTA";
 import { Footer } from "@/components/landing/Footer";
 import { SmoothScroll } from "@/components/landing/SmoothScroll";
+import { ScrollProgress } from "@/components/landing/ScrollProgress";
 
 function Grain() {
   return (
@@ -31,8 +32,9 @@ function Grain() {
 export default function Home() {
   return (
     <SmoothScroll>
-      <main className="relative min-h-screen bg-[#050505] text-white antialiased">
+      <main className="relative min-h-screen overflow-x-hidden bg-[#050505] text-white antialiased">
         <Grain />
+        <ScrollProgress />
         <Navbar />
         <Hero />
         <ProductShowcase />

@@ -101,6 +101,19 @@ def get_ollama_llm(temperature: float = 0.0) -> BaseChatModel:
     from langchain_ollama import ChatOllama
 
     settings = get_settings()
+    if settings.has_ollama_key:
+        # Hosted Ollama (ollama.com): the same client, authenticated by a key.
+        return ChatOllama(
+            base_url=settings.ollama_cloud_base_url,
+            model=settings.ollama_cloud_model or settings.ollama_model,
+            temperature=temperature,
+            client_kwargs={
+                "headers": {
+                    "Authorization": f"Bearer {settings.ollama_api_key.strip()}"
+                },
+                "timeout": 120,
+            },
+        )
     return ChatOllama(
         base_url=settings.ollama_base_url,
         model=settings.ollama_model,
@@ -110,14 +123,26 @@ def get_ollama_llm(temperature: float = 0.0) -> BaseChatModel:
 
 def get_llm(temperature: float = 0.0) -> BaseChatModel:
     settings = get_settings()
-    if settings.llm_provider == "ollama":
+    if settings.has_ollama_key or settings.llm_provider == "ollama":
         return get_ollama_llm(temperature)
     return get_gemini_llm(temperature)
 
 
 def get_llm_with_fallback(temperature: float = 0.0) -> BaseChatModel:
-    """Primary LLM with a local Ollama fallback on failure."""
+    """Primary LLM with a fallback on failure.
+
+    A hosted Ollama key makes Ollama primary and Gemini the fallback; without
+    it the original order is kept (Gemini primary, local Ollama fallback).
+    """
     settings = get_settings()
+    if settings.has_ollama_key:
+        primary = get_ollama_llm(temperature)
+        try:
+            fallback = get_gemini_llm(temperature)
+        except Exception:
+            return primary
+        return primary.with_fallbacks([fallback])
+
     if settings.llm_provider == "ollama":
         return get_ollama_llm(temperature)
     primary = get_gemini_llm(temperature)

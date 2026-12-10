@@ -10,25 +10,14 @@ const COLUMNS = [
       { label: "Features", href: "#features" },
       { label: "How it works", href: "#how-it-works" },
       { label: "Showcase", href: "#showcase" },
-      { label: "Pricing", href: "#pricing" },
     ],
   },
   {
     title: "Resources",
     links: [
-      { label: "Docs", href: "#" },
-      { label: "Changelog", href: "#" },
-      { label: "FAQ", href: "#faq" },
+      { label: "Open app", href: "/login" },
       { label: "GitHub", href: "https://github.com/devanshrawat27/Agentic-RAG-with-Knowledge-Graph" },
-    ],
-  },
-  {
-    title: "Company",
-    links: [
-      { label: "About", href: "#" },
-      { label: "Contact", href: "#" },
-      { label: "Privacy", href: "#" },
-      { label: "Terms", href: "#" },
+      { label: "Report an issue", href: "https://github.com/devanshrawat27/Agentic-RAG-with-Knowledge-Graph/issues" },
     ],
   },
 ];
@@ -65,7 +54,7 @@ export function Footer() {
               </a>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-8">
+          <div className="grid grid-cols-2 gap-8">
             {COLUMNS.map((c) => (
               <div key={c.title}>
                 <h4 className="text-[12px] font-semibold uppercase tracking-wider text-white/45">
