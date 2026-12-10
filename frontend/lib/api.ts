@@ -380,6 +380,7 @@ export function askQuestion(
   mode = "baseline",
   chatId?: number | null,
   collectionId?: number | null,
+  docId?: string | null,
 ): Promise<ChatResponse> {
   return request("/api/chat", {
     method: "POST",
@@ -389,6 +390,7 @@ export function askQuestion(
       mode,
       chat_id: chatId ?? null,
       collection_id: collectionId ?? null,
+      doc_id: docId ?? null,
     }),
   });
 }

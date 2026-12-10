@@ -12,6 +12,8 @@ class ChatRequest(BaseModel):
     # "baseline" = flat vector RAG (stage 1); "verified" = full agent pipeline.
     mode: Literal["baseline", "verified"] = "baseline"
     chat_id: int | None = Field(default=None)  # continue an existing chat
+    # Phase 1: retrieval is scoped to one document. Wins over collection_id.
+    doc_id: str | None = Field(default=None)
     collection_id: int | None = Field(default=None)  # scope retrieval to a collection
 
 

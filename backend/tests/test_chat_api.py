@@ -262,3 +262,88 @@ def test_chat_rejects_another_users_collection(
     )
 
     assert response.status_code == 404
+
+
+def _document(db, doc_id="d1", user_id=1):
+    document = Document(
+        user_id=user_id,
+        doc_id=doc_id,
+        filename=f"{doc_id}.pdf",
+        status="ready",
+        chunk_count=3,
+    )
+    db.add(document)
+    db.commit()
+    db.refresh(document)
+    return document
+
+
+def test_baseline_chat_scopes_to_one_document(client, db_session, monkeypatch):
+    _document(db_session, doc_id="d1")
+    _document(db_session, doc_id="d2")
+    captured = {}
+
+    def fake_baseline(
+        user_id, question, top_k=5, temperature=0.0, doc_ids=None
+    ):
+        captured["doc_ids"] = doc_ids
+        return BASELINE_RESULT
+
+    monkeypatch.setattr("app.api.routes.chat.answer_baseline", fake_baseline)
+
+    response = client.post(
+        "/api/chat", json={"question": "Any question?", "doc_id": "d2"}
+    )
+
+    assert response.status_code == 200
+    assert captured["doc_ids"] == ["d2"]
+
+
+def test_document_scope_wins_over_collection(client, db_session, monkeypatch):
+    collection = _collection(db_session, name="Both", doc_ids=("d1",))
+    _document(db_session, doc_id="d9")
+    captured = {}
+
+    def fake_baseline(
+        user_id, question, top_k=5, temperature=0.0, doc_ids=None
+    ):
+        captured["doc_ids"] = doc_ids
+        return BASELINE_RESULT
+
+    monkeypatch.setattr("app.api.routes.chat.answer_baseline", fake_baseline)
+
+    response = client.post(
+        "/api/chat",
+        json={
+            "question": "Any question?",
+            "doc_id": "d9",
+            "collection_id": collection.id,
+        },
+    )
+
+    assert response.status_code == 200
+    assert captured["doc_ids"] == ["d9"]
+
+
+def test_chat_rejects_another_users_document(client, db_session, monkeypatch):
+    other = User(
+        id=2,
+        name="Other",
+        email="other@example.com",
+        password_hash="hash",
+        is_verified=True,
+    )
+    db_session.add(other)
+    db_session.commit()
+    _document(db_session, doc_id="d2", user_id=2)
+
+    def boom(*args, **kwargs):
+        raise AssertionError("no retrieval for a foreign document")
+
+    monkeypatch.setattr("app.api.routes.chat.answer_baseline", boom)
+
+    response = client.post(
+        "/api/chat", json={"question": "Any question?", "doc_id": "d2"}
+    )
+
+    assert response.status_code == 404

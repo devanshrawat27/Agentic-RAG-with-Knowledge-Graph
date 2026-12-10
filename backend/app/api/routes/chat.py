@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
-from app.db.models import Chat, Collection, Message, User
+from app.db.models import Chat, Collection, Document, Message, User
 from app.db.postgres_client import get_db
 from app.pipeline.graph import run_pipeline
 from app.rag.baseline import answer_baseline, is_smalltalk
@@ -71,7 +71,21 @@ def chat(
         db.flush()  # assign id
 
     doc_ids: list[str] | None = None
-    if payload.collection_id is not None:
+    if payload.doc_id:
+        # Phase 1 is single-document: scope this chat to exactly one document.
+        document = db.scalar(
+            select(Document).where(
+                Document.user_id == current.id,
+                Document.doc_id == payload.doc_id,
+            )
+        )
+        if document is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Document not found",
+            )
+        doc_ids = [document.doc_id]
+    elif payload.collection_id is not None:
         collection = db.get(Collection, payload.collection_id)
         if collection is None or collection.user_id != current.id:
             raise HTTPException(

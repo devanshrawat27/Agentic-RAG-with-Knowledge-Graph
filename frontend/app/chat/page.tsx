@@ -6,11 +6,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   askQuestion,
   getChat,
-  listCollections,
+  listDocuments,
   uploadDocument,
   type ChatResponse,
   type Citation,
-  type CollectionItem,
+  type DocumentItem,
 } from "@/lib/api";
 import { AppShell } from "@/components/app/AppShell";
 import { useResizable } from "@/components/app/useResizable";
@@ -58,38 +58,24 @@ const EXAMPLES = [
     ),
   },
   {
-    title: "Find connections",
-    query: "What is the relationship between the vendor and the liability cap?",
+    title: "Find a clause",
+    query: "What is the liability cap and who does it protect?",
     accent: "#f472b6",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" className="h-4.5 w-4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="6" cy="6" r="2.5" />
-        <circle cx="18" cy="6" r="2.5" />
-        <circle cx="6" cy="18" r="2.5" />
-        <circle cx="18" cy="18" r="2.5" />
-        <path d="M8.5 7.5l7 7M16.5 7.5l-7 7" />
+        <circle cx="11" cy="11" r="7" />
+        <line x1="21" y1="21" x2="16.5" y2="16.5" />
       </svg>
     ),
   },
   {
-    title: "Check compliance",
-    query: "Does the termination clause comply with our current liability policy?",
+    title: "Check the terms",
+    query: "What are the termination conditions described in this document?",
     accent: "#34d399",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" className="h-4.5 w-4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
         <polyline points="9 12 11 14 15 10" />
-      </svg>
-    ),
-  },
-  {
-    title: "Compare documents",
-    query: "Compare the liability limits across all uploaded contracts.",
-    accent: "#fb923c",
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" className="h-4.5 w-4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="3" y="4" width="12" height="14" rx="2" />
-        <path d="M7 2h10a2 2 0 0 1 2 2v14" />
       </svg>
     ),
   },
@@ -115,8 +101,8 @@ function ChatPage() {
   } | null>(null);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [chatId, setChatId] = useState<number | null>(null);
-  const [collections, setCollections] = useState<CollectionItem[]>([]);
-  const [collectionId, setCollectionId] = useState<number | null>(null);
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [docId, setDocId] = useState<string | null>(null);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -184,18 +170,25 @@ function ChatPage() {
   }, [chatParam]);
 
   useEffect(() => {
-    listCollections()
-      .then((rows) => {
-        setCollections(rows);
-        setCollectionId((current) =>
-          current != null && !rows.some((row) => row.id === current)
-            ? null
-            : current,
-        );
+    let cancelled = false;
+    listDocuments()
+      .then(({ documents: rows }) => {
+        if (cancelled) return;
+        setDocuments(rows);
+        // Phase 1 answers from one document; default to the newest upload.
+        setDocId((current) => {
+          if (current && rows.some((row) => row.doc_id === current)) {
+            return current;
+          }
+          return rows.find((row) => row.doc_id && row.status === "ready")?.doc_id ?? null;
+        });
       })
       .catch(() => {
-        /* keep the picker empty if collections are unavailable */
+        /* keep the picker empty if documents are unavailable */
       });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function handleFiles(files: FileList | null) {
@@ -210,6 +203,15 @@ function ChatPage() {
         );
         if (typeof window !== "undefined") {
           window.dispatchEvent(new CustomEvent("documents:changed"));
+        }
+        if (result.doc_id) {
+          // Selecting the file the person just attached keeps Phase 1 single-doc.
+          setDocId(result.doc_id);
+          listDocuments()
+            .then(({ documents: rows }) => setDocuments(rows))
+            .catch(() => {
+              /* keep the current list if the refresh fails */
+            });
         }
       } catch (err) {
         const message = err instanceof Error ? err.message : "Upload failed";
@@ -236,9 +238,10 @@ function ChatPage() {
       const response = await askQuestion(
         trimmed,
         8,
-        "verified",
+        "baseline",
         chatId,
-        collectionId,
+        null,
+        docId,
       );
       setChatId(response.chat_id);
       setTurns((prev) => prev.map((t, i) => (i === index ? { question: trimmed, response, animate: true } : t)));
@@ -259,6 +262,9 @@ function ChatPage() {
 
   const hasTurns = turns.length > 0;
   const uploading = attachments.some((a) => a.status === "uploading");
+  const readyDocuments = documents.filter(
+    (document) => document.doc_id && document.status === "ready",
+  );
   const lastAnswer = turns
     .slice()
     .reverse()
@@ -303,9 +309,9 @@ function ChatPage() {
                   uploading={uploading}
                   onAttachClick={() => fileInputRef.current?.click()}
                   onRemoveAttachment={removeAttachment}
-                  collections={collections}
-                  collectionId={collectionId}
-                  onCollectionChange={setCollectionId}
+                  documents={readyDocuments}
+                  docId={docId}
+                  onDocChange={setDocId}
                 />
               ) : (
                 <div className="space-y-8 pb-40">
@@ -330,12 +336,12 @@ function ChatPage() {
               className="w-full border-t border-white/[0.06] bg-[#050505]/90 backdrop-blur-xl"
             >
               <div className="mx-auto w-full max-w-3xl px-5 py-4 sm:px-8">
-                {collections.length > 0 && (
+                {readyDocuments.length > 0 && (
                   <div className="mb-2 flex items-center justify-end">
-                    <CollectionPicker
-                      collections={collections}
-                      value={collectionId}
-                      onChange={setCollectionId}
+                    <DocumentPicker
+                      documents={readyDocuments}
+                      value={docId}
+                      onChange={setDocId}
                     />
                   </div>
                 )}
@@ -374,7 +380,7 @@ function ChatPage() {
                   </button>
                 </div>
                 <p className="mt-2 text-center text-[10.5px] text-white/25">
-                  Answers are grounded in your uploaded documents.
+                  Answers are grounded in the selected document.
                 </p>
               </div>
             </form>
@@ -483,16 +489,19 @@ function AttachmentChips({
   );
 }
 
-function CollectionPicker({
-  collections,
+function DocumentPicker({
+  documents,
   value,
   onChange,
 }: {
-  collections: CollectionItem[];
-  value: number | null;
-  onChange: (id: number | null) => void;
+  documents: DocumentItem[];
+  value: string | null;
+  onChange: (id: string | null) => void;
 }) {
-  if (collections.length === 0) return null;
+  const ready = documents.filter(
+    (document) => document.doc_id && document.status === "ready",
+  );
+  if (ready.length === 0) return null;
 
   return (
     <label className="inline-flex items-center gap-2 text-[11.5px] text-white/40">
@@ -505,27 +514,22 @@ function CollectionPicker({
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
       </svg>
-      <span className="uppercase tracking-wider text-white/30">Scope</span>
+      <span className="uppercase tracking-wider text-white/30">Document</span>
       <select
         value={value ?? ""}
-        onChange={(event) =>
-          onChange(event.target.value ? Number(event.target.value) : null)
-        }
+        onChange={(event) => onChange(event.target.value || null)}
         className="max-w-[220px] rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-[12px] text-white/80 outline-none transition hover:border-white/[0.16] focus:border-white/20"
       >
-        <option value="" className="bg-[#0a0b0e]">
-          All documents
-        </option>
-        {collections.map((collection) => (
+        {ready.map((document) => (
           <option
-            key={collection.id}
-            value={collection.id}
-            disabled={collection.document_count === 0}
+            key={document.doc_id}
+            value={document.doc_id ?? ""}
             className="bg-[#0a0b0e]"
           >
-            {collection.name} ({collection.document_count})
+            {document.filename}
           </option>
         ))}
       </select>
@@ -542,9 +546,9 @@ function HeroInput({
   uploading,
   onAttachClick,
   onRemoveAttachment,
-  collections,
-  collectionId,
-  onCollectionChange,
+  documents,
+  docId,
+  onDocChange,
 }: {
   question: string;
   setQuestion: (v: string) => void;
@@ -554,9 +558,9 @@ function HeroInput({
   uploading: boolean;
   onAttachClick: () => void;
   onRemoveAttachment: (name: string) => void;
-  collections: CollectionItem[];
-  collectionId: number | null;
-  onCollectionChange: (id: number | null) => void;
+  documents: DocumentItem[];
+  docId: string | null;
+  onDocChange: (id: string | null) => void;
 }) {
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
@@ -567,10 +571,10 @@ function HeroInput({
       >
         <AssistantAvatar size={56} className="mb-5" />
         <h1 className="text-[30px] font-semibold tracking-tight text-white sm:text-[36px]">
-          Ask your documents
+          Ask your document
         </h1>
         <p className="mx-auto mt-2.5 max-w-md text-[14px] text-white/55">
-          Multi-hop questions answered across your documents, with every claim cited back to its source.
+          Answers grounded in one document, with every citation linked back to its source.
         </p>
       </motion.div>
 
@@ -581,12 +585,12 @@ function HeroInput({
         transition={{ duration: 0.6, delay: 0.15 }}
         className="mt-8 w-full max-w-2xl"
       >
-        {collections.length > 0 && (
+        {documents.length > 0 && (
           <div className="mb-3 flex justify-center">
-            <CollectionPicker
-              collections={collections}
-              value={collectionId}
-              onChange={onCollectionChange}
+            <DocumentPicker
+              documents={documents}
+              value={docId}
+              onChange={onDocChange}
             />
           </div>
         )}
@@ -608,7 +612,7 @@ function HeroInput({
             autoFocus
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask a question about your documents..."
+            placeholder="Ask a question about this document..."
             className="flex-1 bg-transparent py-3 text-[15px] text-white placeholder:text-white/30 outline-none"
           />
           <button
